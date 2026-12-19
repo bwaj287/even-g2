@@ -1,44 +1,70 @@
-# G2 Starter
+# 随览 · Glance for Even G2
 
-Minimal Even Hub plugin starter for Even G2 development.
+把同一组卡片显示在电脑预览、Even App 的 WebView 和 G2 眼镜上。手机通过 Even Hub SDK 驱动眼镜，电脑只提供状态和练习卡。Stream Deck 是电脑端的启动入口。
 
-This project is a Vite + TypeScript WebView app. The phone runs the code, while the glasses handle display and input through the Even Hub SDK.
+## 从 Stream Deck 开始
 
-## Run
+1. 按首页右上角的 **Even G2**。启动器会打开 [本机控制页](http://127.0.0.1:5178/)，重复按键复用同一个服务。
+2. 连接家庭服务后，默认打开「全屋」。滑到「环境」查看各检测仪，再滑到「房间」逐区查看设备。可在下方按房间筛选，点选设备跳到对应的眼镜页面。左右键换卡，中间按钮执行当前操作。
+3. 要在眼镜上试用，先让手机和电脑接入同一个可信网络。点「连接眼镜」，选电脑所在的网卡，点「生成二维码」。在 Even App 中开启开发者模式并扫码。
+4. 滑动换卡，单击刷新状态、查看答案或翻页，双击退出。房间卡每页显示四项，单击翻页，在末页单击回到本房间第一页。回到电脑点「查看二维码」再点「停止共享」可提前使链接失效。
 
-```bash
-npm install
-npm run dev
+本机页面默认只监听回环地址。生成二维码后，会在选定的局域网地址临时开一个 HTTP 端口，链接含随机路径，有效期 30 分钟。持有链接的人能读取家庭设备名称及状态、环境读数、电脑状态和复习卡，传输未加密。关闭对话框不会提前停止共享。电脑端闲置 45 分钟后服务退出，再按一次实体键即可启动。没有自动修改防火墙。
+
+## 全屋只读视图
+
+- 按 Home Assistant 设备登记表去重，略过软件服务。房间取自 HA 区域。没有区域的拓竹打印机、外置料盘和 AMS 归在「3D 打印」里，其他未分区硬件仍保留。
+- 设备显示主功能上次上报的状态。例如插座显示的是供电状态，不能据此断定连接的电器正在使用。没有可识别的主实体时标记未知。仅登记在本地补充清单中的设备显示「未接入 HA」。
+- 首页显示主要房间的温度、湿度及 CO2，每项从同一区域的环境检测仪中选上报时间最新的有效值。按来源分卡保留不同仪表的读数，并展示 PM2.5 和 AQI。详情页超过 5 分钟的值标为历史。插座温度、打印机热床和耗材料仓的传感器不参与房间环境汇总。
+- 状态卡在前台每 10 秒轮询，HA 状态缓存 10 秒，设备登记表缓存 5 分钟。失去连接时清空家庭读数。家庭视图独立于 Jarvis 语音指令的房间范围，仅查询登记表和状态，不调用设备控制服务。
+
+### 连接现有 Jarvis Home
+
+Windows 启动器使用当前用户已经登录的 Jarvis Home，依赖本地仓库 `pilot/` 下的登录和配置模块。在 `.env.local` 填写 `G2_JARVIS_DIR` 和 `G2_HA_ORIGIN`，重新安装后重启桌面服务。后者必须是已核实的**同一台 HA** 的固定私网地址。安装地址变更或换网络时，请先停用连接并核对。优先使用 HTTPS，HTTP 会在局域网中明文传输登录和设备数据。登录过期时先在 Jarvis Home 中重新登录。
+
+登录信息由 Windows 现有会话续期。浏览器与眼镜收到经过筛选的显示字段，不接收登录信息、原始注册表、摄像头画面或设备控制地址。可选的 `G2_EXTRA_DEVICES` 用于补充暂时没有 HA 实体的设备，需手动维护。
+
+## 已接入的数据
+
+| 来源 | 显示内容 | 缺失或过期时 |
+|---|---|---|
+| ErgePC / Stream Deck | 通过本机 11434 和 11435 的 `/api/version` 检查 Ollama 两个端点，通过 4011 的 `/game-mode` 读取游戏模式 | 接口不可达会显示连接异常或未知 |
+| ErgePC / Mac | 读取用户目录下 `ErgePC/mac-health.json`，参照 `StatusPlugin.cs` 的 MacMode | 心跳超过 25 秒或时间在未来，显示回传过期 |
+| PTE Core | 配对 `questions/starter.md` 和 `answers/starter.md` 的第 8 题，按句拆成两张填空卡 | 未配置或格式不匹配则跳过 |
+| 纺织学习 | 配对 `04-exercises/questions.md` 和 `answer-key.md` 中的 E01 至 E04 | 未配置或格式不匹配则跳过 |
+| Jarvis Home 本地快照（可选） | 单独支持 `pilot/room-relay.py` 格式的温湿度和 CO2 快照，连接全屋服务无需此文件 | 不配置则不显示。超过 5 分钟、单位错误、数值越界或来源冲突时隐藏读数 |
+
+Ollama 可达仅表示版本接口响应成功。题库在服务启动时读取。应用不执行模型推理、不传递原始心跳文件。
+
+## 本地开发
+
+使用 Node.js 24 和 npm。可复制 `.env.example` 为 `.env.local`，按需填写 `G2_PTE_DIR`、`G2_TEXTILE_DIR`、`G2_ROOM_FILE`。保留私人路径和数据在 Git 之外。
+
+```sh
+npm ci
+npm test
+npm run local
 ```
 
-Then either:
-- Simulator: `npm run simulate`
-- Real glasses: `npm run qr -- --url http://<your-lan-ip>:5173`
+在 [预览页](http://127.0.0.1:5173/) 查看本地数据，或在另一个终端运行 `npm run simulate`。命令行真机调试可用 `npm run local -- <电脑的局域网 IPv4>` 取代 `npm run local`，本次会话持续至 Ctrl+C。使用 `npm run dev` 时仅显示示例。
 
-Developer Mode must be enabled in the mobile app before QR sideload works.
+### Windows 桌面入口
 
-## Pack for distribution
+在仓库根目录运行以下命令。安装脚本复制构建产物、读取程序、本地配置和 Node 运行时，并通过 .NET Framework 编译启动器。更新前先关闭旧版本的本机服务或等它闲置退出。
 
-```bash
+```powershell
+npm run build
+.\windows\install.ps1
+& "$env:LOCALAPPDATA\EvenG2\Glance.exe" --check
+```
+
+Stream Deck 的「系统 → 打开」动作指向 `%LOCALAPPDATA%\EvenG2\Glance.exe`，无需参数。安装脚本不修改 Stream Deck 布局。
+
+### 离线包
+
+```sh
 npm run build
 npm run pack
 ```
 
-This produces `g2-starter.ehpk`.
-
-## What's in here
-
-| File | Purpose |
-|---|---|
-| `index.html` | WebView host and fallback text while the glasses surface starts. |
-| `src/main.ts` | Creates a single text container and exits on double-tap. |
-| `app.json` | Even Hub manifest. No permissions by default. |
-| `tsconfig.json` | Standard Vite vanilla-ts config. |
-| `vite.config.ts` | Dev server on port 5173, host binding for LAN QR access. |
-| `SUBMISSION_CHECKLIST.md` | Local, beta, and submission checks. |
-
-## Next steps
-
-- Run a QR sideload test on the glasses.
-- Package a beta build and run the 5 minute lock-screen test.
-- Add the first real interaction once the base loop is stable.
+`g2-starter.ehpk` 沿用 starter 的包名和 ID。它只含演示卡片，未包含本机数据、题库、局域网地址或桌面服务。见 [真机检查清单](SUBMISSION_CHECKLIST.md)。

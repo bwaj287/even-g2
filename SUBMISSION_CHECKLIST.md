@@ -1,10 +1,11 @@
-# G2 Starter Submission Checklist
+# Glance Submission Checklist
 
 Use this before uploading a beta build or submitting for review.
 
 ## Local
 
-- [ ] `npm install`
+- [ ] `npm ci`
+- [ ] `npm test`
 - [ ] `npm run check`
 - [ ] `npm run build`
 - [ ] `npm run pack`
@@ -12,11 +13,10 @@ Use this before uploading a beta build or submitting for review.
 
 ## QR Sideload
 
-- [ ] Start dev server with `npm run dev`.
-- [ ] Find the Mac LAN IP address.
-- [ ] Generate QR with `npm run qr -- --url http://<lan-ip>:5173`.
+- [ ] Use the desktop pairing dialog or run `npm run local -- <private-IPv4>` on a trusted network.
 - [ ] Scan from the Even Realities app with Developer Mode enabled.
 - [ ] Confirm text renders on glasses.
+- [ ] Confirm swipes change cards, taps reveal answers and the connection state clears on disconnect.
 - [ ] Confirm double-tap exits the app.
 
 ## Beta Testing

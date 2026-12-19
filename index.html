@@ -1,35 +1,45 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no" />
-    <title>G2 Starter</title>
-    <style>
-      html, body {
-        margin: 0;
-        height: 100%;
-        /* Dark WebView fallback while the glasses surface is being created. */
-        background: #232323;
-        color: #e5e5e5;
-        font: 14px/1.4 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-        /* Keep the host WebView still while glasses input is handled by the SDK. */
-        touch-action: manipulation;
-        -webkit-text-size-adjust: 100%;
-        overscroll-behavior: none;
-      }
-      #app {
-        display: flex;
-        height: 100%;
-        align-items: center;
-        justify-content: center;
-        padding: 24px;
-        box-sizing: border-box;
-        text-align: center;
-      }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Glance · 随览</title>
   </head>
   <body>
-    <div id="app">G2 Starter is running. Check the glasses display.</div>
+    <main>
+      <header>
+        <svg width="46" height="26" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 46 26" aria-hidden="true">
+          <path d="M2 6Q10 3 20 6Q21 20 12 21Q2 22 2 6ZM26 6Q36 3 44 6Q44 22 34 21Q25 20 26 6ZM20 9Q23 6 26 9" />
+        </svg>
+        <h1>随览</h1>
+        <span id="source"></span>
+        <button id="pair" hidden>连接眼镜</button>
+      </header>
+      <nav id="topics" aria-label="卡片分组"></nav>
+      <section aria-label="眼镜画面">
+        <pre id="screen" aria-live="polite">正在准备卡片…</pre>
+      </section>
+      <div class="actions">
+        <button id="prev" aria-label="上一张">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <button id="tap">刷新</button>
+        <button id="next" aria-label="下一张">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+      <footer><span id="connection">屏幕预览</span><span>G2 &nbsp; 576 × 288</span></footer>
+      <div id="home"></div>
+    </main>
+    <dialog aria-labelledby="pairTitle">
+      <form method="dialog">
+        <h2 id="pairTitle">连接 Even G2</h2>
+        <p></p>
+        <select aria-label="局域网地址"></select>
+        <img alt="Even App 扫码连接" hidden />
+        <div class="actions"><button type="button" disabled>生成二维码</button><button>关闭</button></div>
+      </form>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
