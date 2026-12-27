@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import { readStatus } from './status.mjs'
 import { readStudy } from './study.mjs'
+import { readAgents } from './codex.mjs'
 
 const dist = new URL('../dist/', import.meta.url)
 
@@ -51,7 +52,8 @@ export async function start({ host = '127.0.0.1', port = 5173, pte, textile, roo
       }
       if (req.method !== 'GET') return res.writeHead(405).end()
       if (pairing && path === 'health') return res.end('glance-v1')
-      const file = path === 'status.json'
+      const file = path === 'agents.json' ? ['application/json', JSON.stringify(readAgents())]
+        : path === 'status.json'
         ? ['application/json', JSON.stringify(await status(roomFile))]
         : files.get(path)
       if (!file) return res.writeHead(404).end()
@@ -74,7 +76,7 @@ if (import.meta.main) {
   })
   console.log('Glance · ' + count + ' 张复习卡 · Ctrl+C 停止\n' + url)
   if (host !== '127.0.0.1') {
-    console.log('仅在可信局域网中扫描。持有此链接的人可查看家庭设备、环境读数、电脑状态和复习卡。')
+    console.log('仅在可信局域网中扫描。持有此链接的人可查看 Codex 任务名称、进度、家庭设备、环境读数、电脑状态和复习卡。')
     const cli = fileURLToPath(new URL('../node_modules/@evenrealities/evenhub-cli/main.js', import.meta.url))
     execFileSync(process.execPath, [cli, 'qr', '--url', url], { stdio: 'inherit' })
   }

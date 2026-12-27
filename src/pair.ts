@@ -33,7 +33,7 @@ export function desktopPairing() {
         expiry = window.setTimeout(() => void sync(), Math.max(1000, data.until - Date.now() + 300))
       } else {
         notice.textContent = select.length
-          ? '仅在可信网络中开启。30 分钟内，拿到链接的人可以查看家庭设备、环境读数、电脑状态和复习卡。'
+          ? '仅在可信网络中开启。30 分钟内，拿到链接的人可以查看 Codex 任务名称和进度、家庭设备、环境读数、电脑状态和复习卡。'
           : '未找到局域网地址，请连接 Wi-Fi 或网线后重试。'
       }
     } catch {
