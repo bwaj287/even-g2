@@ -1,12 +1,23 @@
 import { deck, frame, perSheet, samples, type Status, type Study } from './cards'
 import { renderHome } from './home'
 import { connect } from './glasses'
+import { Approval, secureClient } from './approval'
 import { desktopPairing } from './pair'
 import { progress, Reminders, showAgents, type Feed } from './agents'
 import './style.css'
 
 const demo = !document.querySelector('meta[name="g2-local"]')
+const secure = !!document.querySelector('meta[name="g2-local"][content="secure"]') && location.protocol === 'https:'
+const ticket = secure ? location.hash.slice(1) : ''
+if (secure) history.replaceState(null, '', location.pathname)
+let approval: Approval | undefined
 const byId = (id: string) => document.getElementById(id)!
+function approvalStatus(text: string) {
+  if (!secure) return
+  const hint = byId('approval-status')
+  hint.hidden = false
+  hint.textContent = text
+}
 const output = byId('screen')
 const topics = byId('topics')
 const message = (text: string) => { byId('connection').textContent = text }
@@ -33,11 +44,13 @@ function showDevice(room: string, deviceIndex: number) {
 }
 
 function render() {
-  const view = reminders.view() ?? frame(cards, index, step, demo)
-  output.parentElement!.classList.toggle('alert', !!reminders.current)
+  const prompt = approval?.view()
+  const view = prompt ?? reminders.view() ?? frame(cards, index, step, demo)
+  output.parentElement!.classList.toggle('alert', !!prompt || !!reminders.current)
+  for (const id of ['prev', 'next', 'tap']) (byId(id) as HTMLButtonElement).disabled = !!prompt
   output.textContent = view.text
   byId('tap').textContent = view.action
-  byId('source').textContent = demo ? '离线示例' : reminders.current ? '需处理' : !index
+  byId('source').textContent = prompt ? '眼镜审批' : demo ? '离线示例' : reminders.current ? '需处理' : !index
     ? (feed?.error ? '已断开' : feed ? '本机任务' : '正在读取')
     : loading ? '正在读取' : status ? '本机数据' : '电脑未连接'
   byId('agents').hidden = demo || index !== 0
@@ -61,6 +74,7 @@ function render() {
 }
 
 function select(next: number, page = 0) {
+  if (approval?.view()) return
   if (reminders.current && feed) reminders.dismiss(feed)
   index = (next + cards.length) % cards.length
   step = page
@@ -74,6 +88,7 @@ function move(delta: number) {
 }
 
 function tap() {
+  if (approval?.view()) return
   if (reminders.current && feed) {
     reminders.dismiss(feed)
     render()
@@ -137,8 +152,18 @@ async function refresh() {
 
 let timer: number | undefined
 let agentTimer: number | undefined
+let approvalTimer: number | undefined
+function resumeApproval() {
+  clearInterval(approvalTimer)
+  approval?.setActive(enabled)
+  if (enabled && approval) {
+    void approval.poll()
+    approvalTimer = window.setInterval(() => void approval?.poll(), 850)
+  }
+}
 function active(value: boolean) {
   enabled = value
+  resumeApproval()
   clearInterval(timer)
   clearInterval(agentTimer)
   if (enabled && !demo) {
@@ -163,8 +188,24 @@ document.addEventListener('keydown', event => {
 
 render()
 active(true)
+approvalStatus('正在等待 G2 连接，连接后才能接收审批。')
 if (document.querySelector('meta[name="g2-local"][content="desktop"]')) desktopPairing()
-void connect({ text: () => output.textContent!, move, tap, active, message }).then(update => {
+void connect({
+  text: () => output.textContent!, key: () => approval?.key ?? '',
+  didShow: () => approval?.didShow(),
+  move: delta => approval?.view() ? approval.move(delta) : move(delta),
+  tap: () => approval?.view() ? void approval.tap() : tap(),
+  active, message,
+}).then(async update => {
   updateGlasses = update
-  void update()
+  if (secure) {
+    try {
+      const call = secureClient(ticket)
+      await call('claim')
+      approval = new Approval(call, render, Date.now, approvalStatus)
+      resumeApproval()
+      window.addEventListener('pagehide', () => active(false))
+    } catch { approvalStatus('仅可查看。审批码失效，请在电脑停止共享并重新生成。') }
+  }
+  await update()
 }).catch(() => message('眼镜未就绪，可在此预览'))

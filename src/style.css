@@ -84,3 +84,7 @@ dialog img { width: 100%; image-rendering: pixelated }
 dialog .actions { grid-template-columns: 2fr 1fr; margin-bottom: 0 }
 dialog button[type="button"] { color: white; background: #174fad }
 dialog button:disabled { opacity: .55 }
+#secure-mode:not([hidden]), #secure-note { display: block; margin-top: 12px }
+#secure-note { line-height: 1.55; color: #496274 }
+#approval-status { color: #254f52; font-size: 14px; margin: 12px 0 0 }
+.actions button:disabled { opacity: .55; cursor: default }

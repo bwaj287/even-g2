@@ -15,6 +15,7 @@
         <span id="source"></span>
         <button id="pair" hidden>连接眼镜</button>
       </header>
+      <p id="approval-status" role="status" hidden></p>
       <nav id="topics" aria-label="卡片分组"></nav>
       <section aria-label="眼镜画面">
         <pre id="screen" aria-live="polite">正在准备卡片…</pre>
@@ -37,6 +38,8 @@
         <h2 id="pairTitle">连接 Even G2</h2>
         <p></p>
         <select aria-label="局域网地址"></select>
+        <label id="secure-mode"><input type="checkbox" /> 允许眼镜确认 Codex 请求</label>
+        <small id="secure-note"></small>
         <img alt="Even App 扫码连接" hidden />
         <div class="actions"><button type="button" disabled>生成二维码</button><button>关闭</button></div>
       </form>

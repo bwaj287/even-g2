@@ -1,4 +1,7 @@
 import { networkInterfaces } from 'node:os'
+import { readFile } from 'node:fs/promises'
+import { X509Certificate } from 'node:crypto'
+import { listenHook, queue } from './approvals.mjs'
 import qr from 'qr-image'
 import { privateIP, start } from './serve.mjs'
 
@@ -16,36 +19,57 @@ function addresses() {
 }
 
 // Only an explicit desktop request opens a listener on the selected adapter.
-export function makePairing(list = addresses, listen = start) {
+export async function secureOptions(host, env = process.env) {
+  const cert = await readFile(env.G2_TLS_CERT)
+  const key = await readFile(env.G2_TLS_KEY)
+  const x = new X509Certificate(cert)
+  const name = env.G2_TLS_NAME || host
+  if (Date.parse(x.validFrom) > Date.now() || Date.parse(x.validTo) <= Date.now() ||
+      !(name === host ? x.checkIP(host) : /^[a-z0-9.-]+$/.test(name) && x.checkHost(name))) {
+    throw Error('证书与地址不匹配或已过期')
+  }
+  return { name, tls: { cert, key, minVersion: 'TLSv1.2' }, queue: queue() }
+}
+
+export function makePairing(list = addresses, listen = start, env = process.env, hookFile) {
   let current
   let timer
   let busy = false
-  function stop() {
+  async function stop() {
     clearTimeout(timer)
-    current?.server.close()
-    current?.server.closeAllConnections()
+    const session = current
     current = undefined
+    session?.server.close()
+    session?.server.closeAllConnections()
+    await session?.revoke?.()
   }
-  return async host => {
+  return async (host, approval = false) => {
     const choices = list()
+    const ready = !!(env.G2_TLS_CERT && env.G2_TLS_KEY)
     if (busy) throw Error('正在连接')
-    if (host === 'stop') stop()
+    if (host === 'stop') await stop()
     else if (host !== undefined) {
       if (!choices.some(item => item.host === host)) throw Error('无可用网卡')
       busy = true
       try {
-        stop()
-        const { server, url } = await listen({ ...options, host, port: 0 })
+        const secure = approval ? await secureOptions(host, env) : undefined
+        await stop()
+        const { server, url } = await listen({ ...options, host, port: 0, secure })
+        let revoke
+        try {
+          if (secure) revoke = await listenHook(secure.queue, hookFile)
+        } catch (error) { server.close(); throw error }
         const lifetime = 30 * 60 * 1000
-        current = { server, url, until: Date.now() + lifetime }
+        current = { server, url: secure ? url + '#' + secure.queue.ticket : url,
+          until: Date.now() + lifetime, revoke, approval }
         timer = setTimeout(stop, lifetime)
       } finally {
         busy = false
       }
     }
-    if (!current) return { choices }
+    if (!current) return { choices, ready }
     const image = qr.imageSync(current.url, { type: 'png', size: 6, margin: 4 })
-    return { choices, until: current.until, qr: 'data:image/png;base64,' + image.toString('base64') }
+    return { choices, ready, approval: current.approval, until: current.until, qr: 'data:image/png;base64,' + image.toString('base64') }
   }
 }
 

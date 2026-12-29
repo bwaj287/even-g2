@@ -6,6 +6,10 @@ dist/
 .env
 .env.*
 !.env.example
+/.codex/hooks.json
+*.key
+*.pem
+*.cer
 
 npm-debug.log*
 yarn-debug.log*

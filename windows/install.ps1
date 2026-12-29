@@ -18,6 +18,7 @@ New-Item -ItemType Directory -Path $scripts, $modules -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $root 'dist') -Destination $dest -Recurse -Force
 Copy-Item -LiteralPath (Join-Path $root 'node_modules\qr-image') -Destination $modules -Recurse -Force
 Get-ChildItem -LiteralPath (Join-Path $root 'scripts') -Filter '*.mjs' -File |
+    Where-Object { $_.Name -ne 'check-approval.mjs' } |
     Copy-Item -Destination $scripts -Force
 $config = Join-Path $root '.env.local'
 if (Test-Path -LiteralPath $config -PathType Leaf) {
